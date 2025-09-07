@@ -1,0 +1,69 @@
+{
+  "name": "Simple Data Processing Pipeline",
+  "description": "A basic pipeline demonstrating all three task types",
+  "stages": [
+    {
+      "name": "Data Preparation",
+      "execution_mode": "sequential",
+      "tasks": [
+        {
+          "id": "data_prep",
+          "name": "Prepare Sample Data",
+          "type": "python",
+          "config": {
+            "code": "# Generate sample data\nsample_data = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]\nprocessed_data = [x * 2 for x in sample_data]\nprint(f'Generated {len(processed_data)} data points')\nresult = {\n    'data': processed_data,\n    'count': len(processed_data),\n    'sum': sum(processed_data)\n}",
+            "inputs": [],
+            "output_key": "prepared_data"
+          }
+        }
+      ]
+    },
+    {
+      "name": "External API Call",
+      "execution_mode": "sequential",
+      "tasks": [
+        {
+          "id": "api_call",
+          "name": "Get Random Quote",
+          "type": "api",
+          "config": {
+            "url": "https://httpbin.org/json",
+            "method": "GET",
+            "headers": {
+              "Accept": "application/json"
+            },
+            "inputs": [],
+            "output_key": "quote_data",
+            "timeout": 30
+          }
+        }
+      ],
+      "dependencies": ["data_prep"]
+    },
+    {
+      "name": "LLM Analysis",
+      "execution_mode": "sequential",
+      "tasks": [
+        {
+          "id": "llm_analysis",
+          "name": "Analyze Quote",
+          "type": "llm",
+          "config": {
+            "provider": "mock",
+            "model": "gpt-3.5-turbo",
+            "prompt": "Analyze this quote and provide insights: {quote_text}",
+            "system_prompt": "You are a helpful quote analysis assistant. Provide thoughtful insights about the meaning and context of quotes.",
+            "inputs": ["quote_text"],
+            "output_key": "analysis",
+            "max_tokens": 300,
+            "temperature": 0.7
+          }
+        }
+      ],
+      "dependencies": ["api_call"]
+    }
+  ],
+  "global_timeout": 300,
+  "retry_count": 1,
+  "retry_delay": 5
+}

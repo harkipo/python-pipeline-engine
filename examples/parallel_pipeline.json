@@ -1,0 +1,81 @@
+{
+  "name": "Parallel Processing Pipeline",
+  "description": "Demonstrates parallel execution of multiple tasks",
+  "stages": [
+    {
+      "name": "Data Generation",
+      "execution_mode": "sequential",
+      "tasks": [
+        {
+          "id": "data_gen",
+          "name": "Generate Base Data",
+          "type": "python",
+          "config": {
+            "code": "# Generate base data for parallel processing\nimport random\n\n# Generate random numbers\nnumbers = [random.randint(1, 100) for _ in range(20)]\n\n# Generate random text data\ntext_samples = [\n    'The quick brown fox jumps over the lazy dog',\n    'Python is a powerful programming language',\n    'Machine learning is transforming industries',\n    'Data science combines statistics and programming'\n]\n\nbase_data = {\n    'numbers': numbers,\n    'texts': text_samples,\n    'metadata': {\n        'count': len(numbers),\n        'avg': sum(numbers) / len(numbers)\n    }\n}",
+            "inputs": [],
+            "output_key": "base_data"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Parallel Processing",
+      "execution_mode": "parallel",
+      "tasks": [
+        {
+          "id": "process_numbers",
+          "name": "Process Numbers",
+          "type": "python",
+          "config": {
+            "code": "# Process numerical data\nnumbers = base_data['numbers']\nprocessed_numbers = {\n    'sorted': sorted(numbers),\n    'max': max(numbers),\n    'min': min(numbers),\n    'sum': sum(numbers),\n    'avg': sum(numbers) / len(numbers)\n}",
+            "inputs": ["base_data"],
+            "output_key": "number_analysis"
+          }
+        },
+        {
+          "id": "process_text",
+          "name": "Process Text",
+          "type": "python",
+          "config": {
+            "code": "# Process text data\ntexts = base_data['texts']\nprocessed_text = {\n    'total_chars': sum(len(text) for text in texts),\n    'total_words': sum(len(text.split()) for text in texts),\n    'longest_text': max(texts, key=len),\n    'shortest_text': min(texts, key=len)\n}",
+            "inputs": ["base_data"],
+            "output_key": "text_analysis"
+          }
+        },
+        {
+          "id": "api_call",
+          "name": "External Data",
+          "type": "api",
+          "config": {
+            "url": "https://jsonplaceholder.typicode.com/posts/1",
+            "method": "GET",
+            "inputs": [],
+            "output_key": "external_data",
+            "timeout": 30
+          }
+        }
+      ],
+      "dependencies": ["data_gen"]
+    },
+    {
+      "name": "Final Analysis",
+      "execution_mode": "sequential",
+      "tasks": [
+        {
+          "id": "final_analysis",
+          "name": "Combine Results",
+          "type": "python",
+          "config": {
+            "code": "# Combine all results\nfinal_result = {\n    'number_analysis': number_analysis,\n    'text_analysis': text_analysis,\n    'external_data': external_data,\n    'summary': {\n        'total_processed': (len(number_analysis) if number_analysis else 0) + (len(text_analysis) if text_analysis else 0) + 1,\n        'timestamp': '2024-01-01T00:00:00Z'\n    }\n}",
+            "inputs": ["number_analysis", "text_analysis", "external_data"],
+            "output_key": "final_result"
+          }
+        }
+      ],
+      "dependencies": ["process_numbers", "process_text", "api_call"]
+    }
+  ],
+  "global_timeout": 600,
+  "retry_count": 2,
+  "retry_delay": 10
+}

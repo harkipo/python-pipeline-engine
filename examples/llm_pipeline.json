@@ -1,0 +1,106 @@
+{
+  "name": "LLM Content Generation Pipeline",
+  "description": "Pipeline demonstrating LLM tasks with different providers",
+  "stages": [
+    {
+      "name": "Content Preparation",
+      "execution_mode": "sequential",
+      "tasks": [
+        {
+          "id": "content_prep",
+          "name": "Prepare Content Topics",
+          "type": "python",
+          "config": {
+            "code": "# Prepare topics for content generation\nimport random\n\ntopics = [\n    'Artificial Intelligence in Healthcare',\n    'Sustainable Energy Solutions',\n    'Remote Work Best Practices',\n    'Cybersecurity Trends 2024',\n    'Digital Transformation Strategies'\n]\n\nselected_topic = random.choice(topics)\n\nresult = {\n    'topic': selected_topic,\n    'all_topics': topics,\n    'word_count_target': 500,\n    'tone': 'professional'\n}",
+            "inputs": [],
+            "output_key": "content_params"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Content Generation",
+      "execution_mode": "parallel",
+      "tasks": [
+        {
+          "id": "llm_outline",
+          "name": "Generate Outline",
+          "type": "llm",
+          "config": {
+            "provider": "mock",
+            "model": "gpt-3.5-turbo",
+            "prompt": "Create a detailed outline for an article about: {topic}. The article should be {word_count_target} words and have a {tone} tone.",
+            "system_prompt": "You are a professional content strategist. Create well-structured outlines for articles.",
+            "inputs": ["content_params"],
+            "output_key": "outline",
+            "max_tokens": 400,
+            "temperature": 0.7
+          }
+        },
+        {
+          "id": "llm_keywords",
+          "name": "Generate Keywords",
+          "type": "llm",
+          "config": {
+            "provider": "mock",
+            "model": "gpt-3.5-turbo",
+            "prompt": "Generate 10 relevant SEO keywords for an article about: {topic}",
+            "system_prompt": "You are an SEO expert. Generate relevant, high-value keywords.",
+            "inputs": ["content_params"],
+            "output_key": "keywords",
+            "max_tokens": 200,
+            "temperature": 0.5
+          }
+        }
+      ],
+      "dependencies": ["content_prep"]
+    },
+    {
+      "name": "Content Writing",
+      "execution_mode": "sequential",
+      "tasks": [
+        {
+          "id": "llm_article",
+          "name": "Write Article",
+          "type": "llm",
+          "config": {
+            "provider": "mock",
+            "model": "gpt-4",
+            "prompt": "Write a comprehensive article based on this outline: {outline}. Use these keywords: {keywords}. Target {word_count_target} words with a {tone} tone.",
+            "system_prompt": "You are a professional writer. Create engaging, informative articles that are well-researched and authoritative.",
+            "inputs": ["outline", "keywords", "content_params"],
+            "output_key": "article",
+            "max_tokens": 2000,
+            "temperature": 0.8
+          }
+        }
+      ],
+      "dependencies": ["llm_outline", "llm_keywords"]
+    },
+    {
+      "name": "Content Review",
+      "execution_mode": "sequential",
+      "tasks": [
+        {
+          "id": "llm_review",
+          "name": "Review Article",
+          "type": "llm",
+          "config": {
+            "provider": "mock",
+            "model": "gpt-3.5-turbo",
+            "prompt": "Review this article for quality, clarity, and engagement: {article}. Provide a score out of 10 and specific feedback.",
+            "system_prompt": "You are an expert content reviewer. Provide constructive feedback on article quality, structure, and engagement.",
+            "inputs": ["article"],
+            "output_key": "review",
+            "max_tokens": 500,
+            "temperature": 0.3
+          }
+        }
+      ],
+      "dependencies": ["llm_article"]
+    }
+  ],
+  "global_timeout": 900,
+  "retry_count": 1,
+  "retry_delay": 15
+}
